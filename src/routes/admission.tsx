@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
+import { isAxiosError } from "axios";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Layout } from "@/components/site/Layout";
-import { courses } from "@/lib/courses-data";
+import { useActiveCourseList } from "@/api/allCourses";
+import { submitAdmissionResponse } from "@/api/response";
 
 export const Route = createFileRoute("/admission")({
   head: () => ({
@@ -27,16 +29,17 @@ export const Route = createFileRoute("/admission")({
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(80),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile"),
-  email: z.string().trim().email("Enter a valid email").max(120).optional().or(z.literal("")),
+  email: z.string().trim().email("Enter a valid email").max(120),
   course: z.string().min(1, "Please select a course"),
   qualification: z.string().min(1, "Please select qualification"),
-  message: z.string().max(500).optional(),
+  message: z.string().trim().max(500).optional().or(z.literal("")),
 });
 
 function AdmissionPage() {
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const { data: courses = [], isLoading: coursesLoading } = useActiveCourseList();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -52,10 +55,25 @@ function AdmissionPage() {
     }
     setErrors({});
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 700));
-    setLoading(false);
-    setSubmitted(true);
-    toast.success("Application received! Our counsellor will call you soon.");
+    try {
+      await submitAdmissionResponse({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        course: parsed.data.course,
+        qualification: parsed.data.qualification,
+        message: parsed.data.message || undefined,
+      });
+      setSubmitted(true);
+      toast.success("Application received! Our counsellor will call you soon.");
+    } catch (error) {
+      const message = isAxiosError(error)
+        ? error.response?.data?.message || "Unable to submit your application. Please try again."
+        : "Unable to submit your application. Please try again.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -89,7 +107,7 @@ function AdmissionPage() {
                   <Field label="Full Name *" name="name" error={errors.name}><Input name="name" placeholder="Your full name" required /></Field>
                   <Field label="Mobile Number *" name="phone" error={errors.phone}><Input name="phone" type="tel" placeholder="10-digit mobile" required /></Field>
                 </div>
-                <Field label="Email (optional)" name="email" error={errors.email}><Input name="email" type="email" placeholder="you@example.com" /></Field>
+                <Field label="Email *" name="email" error={errors.email}><Input name="email" type="email" placeholder="you@example.com" /></Field>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Qualification *" name="qualification" error={errors.qualification}>
                     <select name="qualification" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
@@ -98,14 +116,13 @@ function AdmissionPage() {
                     </select>
                   </Field>
                   <Field label="Interested Course *" name="course" error={errors.course}>
-                    <select name="course" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                      <option value="">Select a course…</option>
-                      <optgroup label="Computer Courses">
-                        {courses.filter(c => c.category === "computer").map(c => <option key={c.slug} value={c.name}>{c.name}</option>)}
-                      </optgroup>
-                      <optgroup label="University Courses">
-                        {courses.filter(c => c.category === "university").map(c => <option key={c.slug} value={c.name}>{c.name}</option>)}
-                      </optgroup>
+                    <select name="course" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={coursesLoading}>
+                      <option value="">{coursesLoading ? "Loading courses…" : "Select a course…"}</option>
+                      {courses.map((course) => (
+                        <option key={course._id} value={course._id}>
+                          {course.title}
+                        </option>
+                      ))}
                     </select>
                   </Field>
                 </div>

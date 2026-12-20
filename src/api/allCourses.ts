@@ -1,5 +1,5 @@
 import axios from "../lib/axios";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 export const COURSE_PAGE_SIZE = 6;
 
@@ -89,5 +89,17 @@ export const useAllCourses = (search = "", category = "") => {
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasNextPage ? lastPage.pagination.page + 1 : undefined,
+  });
+};
+
+export const getActiveCourseList = async () => {
+  const page = await getAllCourses({ page: 1, limit: 100 });
+  return page.courses ?? [];
+};
+
+export const useActiveCourseList = () => {
+  return useQuery({
+    queryKey: ["active-course-list"],
+    queryFn: getActiveCourseList,
   });
 };
