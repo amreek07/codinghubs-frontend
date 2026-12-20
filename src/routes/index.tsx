@@ -173,7 +173,9 @@ function PopularCourses() {
                   Details <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Button asChild variant="cta" size="sm">
-                  <Link to="/admission">Apply</Link>
+                  <Link to="/admission" search={{ course: c._id, qualification: c.eligibility || undefined }}>
+                    Apply
+                  </Link>
                 </Button>
               </div>
             </article>

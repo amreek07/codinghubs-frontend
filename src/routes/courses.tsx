@@ -144,7 +144,11 @@ function CoursesPage() {
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-2 border-t pt-4">
                   <Button asChild variant="outline" size="sm"><Link to="/contact">Enquire</Link></Button>
-                  <Button asChild variant="cta" size="sm"><Link to="/admission">Apply</Link></Button>
+                  <Button asChild variant="cta" size="sm">
+                    <Link to="/admission" search={{ course: c._id, qualification: c.eligibility || undefined }}>
+                      Apply
+                    </Link>
+                  </Button>
                 </div>
               </article>
             ))}

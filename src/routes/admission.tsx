@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { z } from "zod";
 import { isAxiosError } from "axios";
 import { CheckCircle2, Sparkles } from "lucide-react";
@@ -13,6 +13,10 @@ import { useActiveCourseList } from "@/api/allCourses";
 import { submitAdmissionResponse } from "@/api/response";
 
 export const Route = createFileRoute("/admission")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    course: typeof search.course === "string" ? search.course : undefined,
+    qualification: typeof search.qualification === "string" ? search.qualification : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Online Admission Form — Admissions Open 2026-27 | Coding Hubs" },
@@ -26,6 +30,21 @@ export const Route = createFileRoute("/admission")({
   component: AdmissionPage,
 });
 
+const QUALIFICATIONS = ["10th", "10+2", "Graduate", "Post Graduate"] as const;
+
+function mapEligibility(raw?: string) {
+  if (!raw) return "";
+  const value = raw.trim();
+  const exact = QUALIFICATIONS.find((item) => item.toLowerCase() === value.toLowerCase());
+  if (exact) return exact;
+  const lower = value.toLowerCase();
+  if (lower.includes("post")) return "Post Graduate";
+  if (lower.includes("graduate")) return "Graduate";
+  if (lower.includes("10+2") || lower.includes("12th")) return "10+2";
+  if (lower.includes("10")) return "10th";
+  return value;
+}
+
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(80),
   phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile"),
@@ -36,10 +55,20 @@ const schema = z.object({
 });
 
 function AdmissionPage() {
+  const search = Route.useSearch();
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [courseId, setCourseId] = useState(search.course ?? "");
+  const [qualification, setQualification] = useState(mapEligibility(search.qualification));
   const { data: courses = [], isLoading: coursesLoading } = useActiveCourseList();
+
+  const qualificationOptions = useMemo(() => {
+    if (qualification && !QUALIFICATIONS.includes(qualification as (typeof QUALIFICATIONS)[number])) {
+      return [qualification, ...QUALIFICATIONS];
+    }
+    return [...QUALIFICATIONS];
+  }, [qualification]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -110,13 +139,28 @@ function AdmissionPage() {
                 <Field label="Email *" name="email" error={errors.email}><Input name="email" type="email" placeholder="you@example.com" /></Field>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Field label="Qualification *" name="qualification" error={errors.qualification}>
-                    <select name="qualification" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+                    <select
+                      name="qualification"
+                      required
+                      value={qualification}
+                      onChange={(e) => setQualification(e.target.value)}
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    >
                       <option value="">Select…</option>
-                      <option>10th</option><option>10+2</option><option>Graduate</option><option>Post Graduate</option>
+                      {qualificationOptions.map((item) => (
+                        <option key={item} value={item}>{item}</option>
+                      ))}
                     </select>
                   </Field>
                   <Field label="Interested Course *" name="course" error={errors.course}>
-                    <select name="course" required className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={coursesLoading}>
+                    <select
+                      name="course"
+                      required
+                      value={courseId}
+                      onChange={(e) => setCourseId(e.target.value)}
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      disabled={coursesLoading}
+                    >
                       <option value="">{coursesLoading ? "Loading courses…" : "Select a course…"}</option>
                       {courses.map((course) => (
                         <option key={course._id} value={course._id}>
