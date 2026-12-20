@@ -9,6 +9,7 @@ import heroImg from "@/assets/hero-students.jpg";
 import compImg from "@/assets/computer-courses.jpg";
 import uniImg from "@/assets/university-courses.jpg";
 import { useFeaturedCourse } from "@/api/featuredCourse";
+import { useReviews } from "@/api/reviews";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,7 +37,6 @@ function Home() {
       <Partners />
       <Process />
       <Testimonials />
-      <Gallery />
       <CTA />
     </Layout>
   );
@@ -274,51 +274,34 @@ function Process() {
 }
 
 function Testimonials() {
-  const reviews = [
-    { name: "Simran Kaur", course: "PGDCA Student", text: "Best institute in the area! Teachers explain each topic practically. Got placement in an IT company within 2 months.", rating: 5 },
-    { name: "Harpreet Singh", course: "Digital Marketing", text: "Practical training se meri agency start ho gayi. Fees bhi affordable hai & faculty bahut supportive.", rating: 5 },
-    { name: "Manpreet Kaur", course: "BCA — GKU", text: "University degree ke saath computer skills bhi mili. Smart classroom & lab facility excellent hai.", rating: 5 },
-  ];
+  const { data: reviews = [], isLoading } = useReviews();
+
   return (
     <section className="container-x py-16 md:py-24">
       <SectionHeading eyebrow="Student Reviews" title="What Our Students Say" desc="4.9★ average on Google — from over 500 verified student reviews." />
       <div className="mt-10 grid gap-5 md:grid-cols-3">
-        {reviews.map((r) => (
-          <figure key={r.name} className="rounded-2xl border bg-card p-6 shadow-sm hover:shadow-elegant transition">
-            <div className="flex gap-0.5 text-gold">
-              {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-gold" />)}
-            </div>
-            <blockquote className="mt-4 text-sm leading-relaxed text-foreground/90">"{r.text}"</blockquote>
-            <figcaption className="mt-5 flex items-center gap-3 border-t pt-4">
-              <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground font-bold">
-                {r.name.charAt(0)}
+        {isLoading &&
+          Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-56 rounded-2xl border bg-muted/50 animate-pulse" />
+          ))}
+        {!isLoading &&
+          reviews.map((r) => (
+            <figure key={r.id} className="rounded-2xl border bg-card p-6 shadow-sm hover:shadow-elegant transition">
+              <div className="flex gap-0.5 text-gold">
+                {Array.from({ length: Math.max(0, Math.min(5, r.rating || 0)) }).map((_, i) => <Star key={i} className="h-4 w-4 fill-gold" />)}
               </div>
-              <div>
-                <div className="text-sm font-bold">{r.name}</div>
-                <div className="text-xs text-muted-foreground">{r.course}</div>
-              </div>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Gallery() {
-  const imgs = [heroImg, compImg, uniImg, heroImg, compImg, uniImg];
-  return (
-    <section className="container-x pb-16">
-      <SectionHeading eyebrow="Campus Life" title="Gallery — Labs, Classrooms & Events" />
-      <div className="mt-10 grid grid-cols-2 md:grid-cols-3 gap-3">
-        {imgs.map((src, i) => (
-          <div key={i} className={`overflow-hidden rounded-xl ${i === 0 ? "md:col-span-2 md:row-span-2 aspect-square md:aspect-auto" : "aspect-square"}`}>
-            <img src={src} alt={`Campus ${i+1}`} loading="lazy" className="h-full w-full object-cover hover:scale-105 transition duration-500" />
-          </div>
-        ))}
-      </div>
-      <div className="mt-8 text-center">
-        <Button asChild variant="outline"><Link to="/gallery">View Full Gallery</Link></Button>
+              <blockquote className="mt-4 text-sm leading-relaxed text-foreground/90">"{r.review}"</blockquote>
+              <figcaption className="mt-5 flex items-center gap-3 border-t pt-4">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground font-bold">
+                  {(r.reviewedBy || "?").charAt(0)}
+                </div>
+                <div>
+                  <div className="text-sm font-bold">{r.reviewedBy}</div>
+                  <div className="text-xs text-muted-foreground">{r.courseName}</div>
+                </div>
+              </figcaption>
+            </figure>
+          ))}
       </div>
     </section>
   );
