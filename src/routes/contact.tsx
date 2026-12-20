@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Layout } from "@/components/site/Layout";
 import { submitContactResponse } from "@/api/response";
+import { useFooter } from "@/api/footer";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -52,9 +53,21 @@ function Field({
   );
 }
 
+function toTelHref(phone: string) {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+function toWhatsAppHref(phone: string) {
+  return `https://wa.me/${phone.replace(/\D/g, "")}`;
+}
+
 function ContactPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const { data: footer } = useFooter();
+  const phone = footer?.phone || "+91 79735-54990";
+  const email = footer?.email || "info@codinghubs.in";
+  const address = footer?.address || "Main Bazar, Punjab, India";
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -104,9 +117,9 @@ function ContactPage() {
       <section className="container-x -mt-10 relative z-10 pb-16">
         <div className="grid lg:grid-cols-3 gap-4">
           {[
-            { icon: Phone, t: "Call Us", v: "+91 79735-54990", href: "tel:+917973554990", color: "bg-primary text-primary-foreground" },
-            { icon: MessageCircle, t: "WhatsApp", v: "Chat with us", href: "https://wa.me/917973554990", color: "bg-success text-success-foreground" },
-            { icon: Mail, t: "Email", v: "info@codinghubs.in", href: "mailto:info@codinghubs.in", color: "bg-gold text-gold-foreground" },
+            { icon: Phone, t: "Call Us", v: phone, href: toTelHref(phone), color: "bg-primary text-primary-foreground" },
+            { icon: MessageCircle, t: "WhatsApp", v: "Chat with us", href: toWhatsAppHref(phone), color: "bg-success text-success-foreground" },
+            { icon: Mail, t: "Email", v: email, href: `mailto:${email}`, color: "bg-gold text-gold-foreground" },
           ].map((c) => (
             <a key={c.t} href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="rounded-2xl border bg-white p-5 shadow-elegant hover:-translate-y-0.5 transition flex items-center gap-4">
               <div className={`grid h-12 w-12 place-items-center rounded-xl ${c.color}`}><c.icon className="h-5 w-5" /></div>
@@ -148,7 +161,7 @@ function ContactPage() {
                 <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Visit Our Campus</div>
-                  <p className="text-sm text-muted-foreground mt-1">Main Bazar, Punjab, India</p>
+                  <p className="text-sm text-muted-foreground mt-1">{address}</p>
                 </div>
               </div>
               <div className="mt-4 flex gap-3">
@@ -160,7 +173,7 @@ function ContactPage() {
               </div>
             </div>
             <div className="overflow-hidden rounded-2xl border aspect-video">
-              <iframe title="Map" src="https://www.google.com/maps?q=Punjab,India&output=embed" className="h-full w-full" loading="lazy" />
+              <iframe title="Map" src={`https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`} className="h-full w-full" loading="lazy" />
             </div>
           </aside>
         </div>
