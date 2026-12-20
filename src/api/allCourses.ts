@@ -58,29 +58,33 @@ export const getAllCourses = async ({
   page,
   limit = COURSE_PAGE_SIZE,
   search,
+  category,
 }: {
   page: number;
   limit?: number;
   search?: string;
+  category?: string;
 }) => {
-  const response = await axios.get<CoursesResponse>("/course", {
+  const response = await axios.get<CoursesResponse>("/course/active", {
     params: {
       page,
       limit,
       ...(search ? { search } : {}),
+      ...(category ? { category } : {}),
     },
   });
   return response.data.data;
 };
 
-export const useAllCourses = (search = "") => {
+export const useAllCourses = (search = "", category = "") => {
   return useInfiniteQuery({
-    queryKey: ["all-courses", search],
+    queryKey: ["all-courses", search, category],
     queryFn: ({ pageParam }) =>
       getAllCourses({
         page: pageParam,
         limit: COURSE_PAGE_SIZE,
         search: search || undefined,
+        category: category || undefined,
       }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
