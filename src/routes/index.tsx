@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/site/Layout";
-import { courses } from "@/lib/courses-data";
 import heroImg from "@/assets/hero-students.jpg";
 import compImg from "@/assets/computer-courses.jpg";
 import uniImg from "@/assets/university-courses.jpg";
@@ -137,12 +136,8 @@ function CourseCard({ img, tag, title, count, to }: { img: string; tag: string; 
 }
 
 function PopularCourses() {
+  const { data: featuredCourses = [], isLoading } = useFeaturedCourse();
 
-  const { data: featuredCourses } = useFeaturedCourse();
-  console.log(featuredCourses);
-
-  // const featured = courses.slice(0, 6);
-  // const featured = featuredCourses?.slice(0, 6);
   return (
     <section id="courses" className="container-x py-16 md:py-24">
       <SectionHeading eyebrow="Popular Programs" title="Courses That Build Careers" desc="Choose from short-term certificate courses or full university degrees — all with practical training." />
@@ -155,16 +150,20 @@ function PopularCourses() {
       <div className="mt-12">
         <h3 className="text-xl md:text-2xl font-bold mb-6 flex items-center gap-2"><Rocket className="h-5 w-5 text-primary" /> Featured Courses</h3>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredCourses.map((c) => (
-            <article key={c.slug} className="group rounded-2xl border bg-card p-5 hover:border-primary/40 hover:shadow-elegant transition">
+          {isLoading &&
+            Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="h-56 rounded-2xl border bg-muted/50 animate-pulse" />
+            ))}
+          {!isLoading && featuredCourses.map((c) => (
+            <article key={c._id} className="group rounded-2xl border bg-card p-5 hover:border-primary/40 hover:shadow-elegant transition">
               <div className="flex items-start justify-between gap-3">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-primary uppercase tracking-wider">
                   <BookOpen className="h-3 w-3" /> {c?.category?.name}
                 </div>
-                <div className="text-sm font-bold text-success">₹{c.fees?.price}</div>
+                <div className="text-sm font-bold text-success">₹{(c.fees?.offerPrice || c.fees?.price)?.toLocaleString("en-IN")}</div>
               </div>
               <h4 className="mt-3 font-bold text-base leading-snug">{c.title}</h4>
-              <p className="mt-1.5 text-sm text-muted-foreground line-clamp-2">{c.description}</p>
+              <p className="mt-1.5 text-sm text-muted-foreground line-clamp-2">{c.description?.replace(/^"+|"+$/g, "")}</p>
               <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {c.duration?.value} {c.duration?.unit}</span>
                 <span className="inline-flex items-center gap-1"><GraduationCap className="h-3.5 w-3.5" /> {c.eligibility}</span>

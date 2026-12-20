@@ -1,14 +1,89 @@
 import axios from "../lib/axios";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
-export const getAllCourses = async () => {
-    const response = await axios.get("/course");
-    return response.data.data;
+export const COURSE_PAGE_SIZE = 6;
+
+export type CourseDuration = {
+  value: number;
+  unit: string;
 };
 
-export const useAllCourses = () => {
-    return useQuery({
-        queryKey: ["all-courses"],
-        queryFn: getAllCourses,
-    });
+export type CourseFees = {
+  price: number;
+  offerPrice: number;
+  currency: string;
+};
+
+export type CourseCategory = {
+  _id: string;
+  name: string;
+  isActive: boolean;
+};
+
+export type ApiCourse = {
+  _id: string;
+  title: string;
+  description: string;
+  category: CourseCategory;
+  eligibility: string;
+  duration: CourseDuration;
+  fees: CourseFees;
+  isFeatured: boolean;
+  isPublished: boolean;
+  isActive: boolean;
+};
+
+export type CoursesPagination = {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+};
+
+export type CoursesPage = {
+  courses: ApiCourse[];
+  pagination: CoursesPagination;
+};
+
+type CoursesResponse = {
+  statusCode: number;
+  data: CoursesPage;
+  success: boolean;
+  message: string;
+};
+
+export const getAllCourses = async ({
+  page,
+  limit = COURSE_PAGE_SIZE,
+  search,
+}: {
+  page: number;
+  limit?: number;
+  search?: string;
+}) => {
+  const response = await axios.get<CoursesResponse>("/course", {
+    params: {
+      page,
+      limit,
+      ...(search ? { search } : {}),
+    },
+  });
+  return response.data.data;
+};
+
+export const useAllCourses = (search = "") => {
+  return useInfiniteQuery({
+    queryKey: ["all-courses", search],
+    queryFn: ({ pageParam }) =>
+      getAllCourses({
+        page: pageParam,
+        limit: COURSE_PAGE_SIZE,
+        search: search || undefined,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.hasNextPage ? lastPage.pagination.page + 1 : undefined,
+  });
 };
