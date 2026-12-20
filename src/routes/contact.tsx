@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { z } from "zod";
+import { isAxiosError } from "axios";
 import { Mail, MapPin, MessageCircle, Phone, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Layout } from "@/components/site/Layout";
+import { submitContactResponse } from "@/api/response";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -21,7 +25,72 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
+const schema = z.object({
+  name: z.string().trim().min(2, "Please enter your name").max(80),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile"),
+  email: z.string().trim().email("Enter a valid email").max(120),
+  message: z.string().trim().min(5, "Please enter your message").max(500),
+});
+
+function Field({
+  label,
+  name,
+  error,
+  children,
+}: {
+  label: string;
+  name: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      {children}
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 function ContactPage() {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const raw = Object.fromEntries(fd.entries());
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      parsed.error.issues.forEach((issue) => {
+        errs[issue.path[0] as string] = issue.message;
+      });
+      setErrors(errs);
+      toast.error("Please fix the highlighted fields");
+      return;
+    }
+
+    setErrors({});
+    setLoading(true);
+    try {
+      await submitContactResponse({
+        ...parsed.data,
+        responseType: "general",
+      });
+      form.reset();
+      toast.success("Message sent! We'll get back to you soon.");
+    } catch (error) {
+      const message = isAxiosError(error)
+        ? error.response?.data?.message || "Unable to send your message. Please try again."
+        : "Unable to send your message. Please try again.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Layout>
       <section className="text-white py-14 md:py-20" style={{ background: "var(--gradient-hero)" }}>
@@ -52,14 +121,24 @@ function ContactPage() {
         <div className="mt-10 grid lg:grid-cols-[1.4fr_1fr] gap-6">
           <div className="rounded-2xl border bg-white p-6 md:p-8 shadow-sm">
             <h2 className="text-xl font-bold">Send an Enquiry</h2>
-            <form onSubmit={(e) => { e.preventDefault(); toast.success("Message sent! We'll get back to you soon."); (e.currentTarget as HTMLFormElement).reset(); }} className="mt-5 grid gap-4">
+            <form onSubmit={onSubmit} className="mt-5 grid gap-4" noValidate>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="grid gap-1.5"><Label>Name</Label><Input required name="name" placeholder="Your name" /></div>
-                <div className="grid gap-1.5"><Label>Phone</Label><Input required name="phone" type="tel" placeholder="Mobile number" /></div>
+                <Field label="Name" name="name" error={errors.name}>
+                  <Input id="name" name="name" placeholder="Your name" />
+                </Field>
+                <Field label="Phone" name="phone" error={errors.phone}>
+                  <Input id="phone" name="phone" type="tel" placeholder="Mobile number" />
+                </Field>
               </div>
-              <div className="grid gap-1.5"><Label>Email</Label><Input name="email" type="email" placeholder="you@example.com" /></div>
-              <div className="grid gap-1.5"><Label>Message</Label><Textarea required rows={4} name="message" placeholder="How can we help?" /></div>
-              <Button type="submit" variant="cta" size="xl" className="w-fit">Send Message</Button>
+              <Field label="Email" name="email" error={errors.email}>
+                <Input id="email" name="email" type="email" placeholder="you@example.com" />
+              </Field>
+              <Field label="Message" name="message" error={errors.message}>
+                <Textarea id="message" name="message" rows={4} placeholder="How can we help?" />
+              </Field>
+              <Button type="submit" variant="cta" size="xl" className="w-fit" disabled={loading}>
+                {loading ? "Sending…" : "Send Message"}
+              </Button>
             </form>
           </div>
 

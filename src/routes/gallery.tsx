@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef } from "react";
 import { Layout } from "@/components/site/Layout";
-import heroImg from "@/assets/hero-students.jpg";
-import compImg from "@/assets/computer-courses.jpg";
-import uniImg from "@/assets/university-courses.jpg";
+import { useGallery } from "@/api/gallery";
+import { mediaUrl } from "@/lib/config";
 
 export const Route = createFileRoute("/gallery")({
   head: () => ({
@@ -19,8 +19,44 @@ export const Route = createFileRoute("/gallery")({
 });
 
 function GalleryPage() {
-  const imgs = [heroImg, compImg, uniImg, compImg, uniImg, heroImg, uniImg, heroImg, compImg];
-  const captions = ["Smart Classroom", "Computer Lab", "Convocation", "Practical Session", "Graduate Batch", "Group Study", "Alumni Event", "Faculty Meet", "Design Studio"];
+  const {
+    data,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useGallery();
+
+  const items = useMemo(
+    () => data?.pages.flatMap((page) => page.gallery) ?? [],
+    [data],
+  );
+
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) fetchNextPage();
+      },
+      { rootMargin: "240px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 240) fetchNextPage();
+  }, [fetchNextPage, hasNextPage, items.length]);
+
   return (
     <Layout>
       <section className="text-white py-14 md:py-20" style={{ background: "var(--gradient-hero)" }}>
@@ -31,14 +67,35 @@ function GalleryPage() {
         </div>
       </section>
       <section className="container-x py-12">
+        {isError && (
+          <div className="text-center py-12 text-muted-foreground">Unable to load gallery. Please try again.</div>
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {imgs.map((src, i) => (
-            <figure key={i} className="group relative overflow-hidden rounded-2xl border">
-              <img src={src} alt={captions[i]} loading="lazy" className="aspect-[4/3] w-full object-cover group-hover:scale-105 transition duration-500" />
-              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 to-transparent p-4 text-white text-sm font-semibold">{captions[i]}</figcaption>
-            </figure>
-          ))}
+          {isLoading &&
+            Array.from({ length: 9 }).map((_, i) => (
+              <div key={i} className="aspect-[4/3] rounded-2xl border bg-muted/50 animate-pulse" />
+            ))}
+
+          {!isLoading &&
+            items.map((item) => (
+              <figure key={item.id} className="group relative overflow-hidden rounded-2xl border">
+                <img src={mediaUrl(item.image)} alt={item.title} loading="lazy" className="aspect-[4/3] w-full object-cover group-hover:scale-105 transition duration-500" />
+                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 to-transparent p-4 text-white text-sm font-semibold">{item.title}</figcaption>
+              </figure>
+            ))}
+
+          {isFetchingNextPage &&
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={`next-${i}`} className="aspect-[4/3] rounded-2xl border bg-muted/50 animate-pulse" />
+            ))}
         </div>
+
+        <div ref={sentinelRef} className="h-8" />
+
+        {!isLoading && !isError && items.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">No gallery images yet.</div>
+        )}
       </section>
     </Layout>
   );
