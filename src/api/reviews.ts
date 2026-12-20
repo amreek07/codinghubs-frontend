@@ -29,7 +29,9 @@ type ReviewsResponse = {
 };
 
 export const getReviews = async () => {
-  const response = await axios.get<ReviewsResponse>("/review");
+  const response = await axios.get<ReviewsResponse>("/review", {
+    params: { page: "1", limit: "3" },
+  });
   const reviews = Array.isArray(response.data.data?.reviews) ? response.data.data.reviews : [];
   return reviews.slice(0, 3);
 };

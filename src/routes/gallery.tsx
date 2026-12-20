@@ -41,21 +41,23 @@ function GalleryPage() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) fetchNextPage();
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
       },
       { rootMargin: "240px" },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [fetchNextPage]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasNextPage) return;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
     const rect = el.getBoundingClientRect();
     if (rect.top <= window.innerHeight + 240) fetchNextPage();
-  }, [fetchNextPage, hasNextPage, items.length]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, items.length]);
 
   return (
     <Layout>

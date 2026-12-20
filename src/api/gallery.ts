@@ -1,5 +1,6 @@
 import axios from "../lib/axios";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { getNextPageNumber, normalizePagination, queryParams } from "../lib/pagination";
 
 export const GALLERY_PAGE_SIZE = 9;
 
@@ -38,19 +39,12 @@ export const getGallery = async ({
   limit?: number;
 }) => {
   const response = await axios.get<GalleryResponse>("/gallery", {
-    params: { page, limit },
+    params: queryParams(page, limit),
   });
-  const payload = response.data.data;
+  const payload = response.data?.data;
   return {
     gallery: payload?.gallery ?? [],
-    pagination: payload?.pagination ?? {
-      total: 0,
-      page,
-      limit,
-      totalPages: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
-    },
+    pagination: normalizePagination(payload?.pagination, page, limit),
   };
 };
 
@@ -63,13 +57,6 @@ export const useGallery = () => {
         limit: GALLERY_PAGE_SIZE,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const pagination = lastPage?.pagination;
-      if (!pagination) return undefined;
-      if (pagination.hasNextPage || pagination.page < pagination.totalPages) {
-        return pagination.page + 1;
-      }
-      return undefined;
-    },
+    getNextPageParam: (lastPage) => getNextPageNumber(lastPage?.pagination),
   });
 };

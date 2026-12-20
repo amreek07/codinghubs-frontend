@@ -1,5 +1,6 @@
 import axios from "../lib/axios";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { getNextPageNumber, normalizePagination, queryParams } from "../lib/pagination";
 
 export const COURSE_PAGE_SIZE = 6;
 
@@ -66,19 +67,18 @@ export const getAllCourses = async ({
   category?: string;
 }) => {
   const response = await axios.get<CoursesResponse>("/course/active", {
-    params: {
-      page,
-      limit,
-      ...(search ? { search } : {}),
-      ...(category ? { category } : {}),
-    },
+    params: queryParams(page, limit, { search, category }),
   });
-  return response.data.data;
+  const payload = response.data?.data;
+  return {
+    courses: payload?.courses ?? [],
+    pagination: normalizePagination(payload?.pagination, page, limit),
+  };
 };
 
 export const useAllCourses = (search = "", category = "") => {
   return useInfiniteQuery({
-    queryKey: ["all-courses", search, category],
+    queryKey: ["all-courses", search, category, COURSE_PAGE_SIZE],
     queryFn: ({ pageParam }) =>
       getAllCourses({
         page: pageParam,
@@ -87,8 +87,7 @@ export const useAllCourses = (search = "", category = "") => {
         category: category || undefined,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      lastPage.pagination.hasNextPage ? lastPage.pagination.page + 1 : undefined,
+    getNextPageParam: (lastPage) => getNextPageNumber(lastPage?.pagination),
   });
 };
 
