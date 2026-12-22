@@ -10,6 +10,8 @@ import compImg from "@/assets/computer-courses.jpg";
 import uniImg from "@/assets/university-courses.jpg";
 import { useFeaturedCourse } from "@/api/featuredCourse";
 import { useReviews } from "@/api/reviews";
+import { useHome, type HomeContent, type HomeStat } from "@/api/home";
+import { mediaUrl } from "@/lib/config";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,11 +29,48 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
+const fallbackHome: HomeContent = {
+  id: "fallback",
+  logo: "",
+  heroImage: "",
+  badgeText: "Admissions Open 2026-27",
+  heading: "Punjab's Trusted Institute for Computer & University Education",
+  headingHighlight: "Computer & University",
+  description:
+    "5000+ students, 100+ courses, expert faculty & 100% placement assistance. Build your career with certified computer courses & UGC-recognised university degrees.",
+  recognition: "Govt. Recognised",
+  rating: "4.9 Google Rating",
+  scholarship: "Scholarship Available",
+  stats: [
+    { id: "students", value: "5000+", label: "Students Trained" },
+    { id: "courses", value: "100+", label: "Courses Offered" },
+    { id: "rating", value: "4.9", label: "Google Rating" },
+    { id: "faculty", value: "15+", label: "Expert Faculty" },
+  ],
+};
+
+const statIcons = [GraduationCap, BookOpen, Star, Users];
+
+function HeadingWithHighlight({ heading, highlight }: { heading: string; highlight?: string }) {
+  if (!highlight || !heading.includes(highlight)) return <>{heading}</>;
+  const [before, ...rest] = heading.split(highlight);
+  return (
+    <>
+      {before}
+      <span className="text-gold">{highlight}</span>
+      {rest.join(highlight)}
+    </>
+  );
+}
+
 function Home() {
+  const { data } = useHome();
+  const home = data ?? fallbackHome;
+
   return (
     <Layout>
-      <Hero />
-      <Stats />
+      <Hero home={home} />
+      <Stats stats={home.stats?.length ? home.stats : fallbackHome.stats} />
       <PopularCourses />
       <WhyChoose />
       <Partners />
@@ -42,24 +81,25 @@ function Home() {
   );
 }
 
-function Hero() {
+function Hero({ home }: { home: HomeContent }) {
+  const bannerSrc = mediaUrl(home.heroImage) || heroImg;
+
   return (
     <section className="relative overflow-hidden text-white" style={{ background: "var(--gradient-hero)" }}>
       <div className="absolute inset-0 opacity-25">
-        <img src={heroImg} alt="" className="h-full w-full object-cover" width={1600} height={1000} />
+        <img src={bannerSrc} alt="" className="h-full w-full object-cover object-center" width={1600} height={1000} />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent" />
       <div className="relative container-x py-16 md:py-24 lg:py-32">
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-gold/20 border border-gold/40 px-3 py-1 text-xs font-semibold text-gold backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" /> Admissions Open 2026-27
+            <Sparkles className="h-3.5 w-3.5" /> {home.badgeText}
           </div>
           <h1 className="mt-5 text-3xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] text-white">
-            Punjab's Trusted Institute for <span className="text-gold">Computer & University</span> Education
+            <HeadingWithHighlight heading={home.heading} highlight={home.headingHighlight} />
           </h1>
           <p className="mt-5 text-base sm:text-lg text-white/85 max-w-2xl">
-            5000+ students, 100+ courses, expert faculty & 100% placement assistance.
-            Build your career with certified computer courses & UGC-recognised university degrees.
+            {home.description}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild variant="cta" size="xl">
@@ -73,9 +113,9 @@ function Hero() {
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-6 text-sm text-white/80">
-            <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-gold" /> Govt. Recognised</div>
-            <div className="flex items-center gap-2"><Star className="h-4 w-4 text-gold fill-gold" /> 4.9 Google Rating</div>
-            <div className="flex items-center gap-2"><HeartHandshake className="h-4 w-4 text-gold" /> Scholarship Available</div>
+            <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-gold" /> {home.recognition}</div>
+            <div className="flex items-center gap-2"><Star className="h-4 w-4 text-gold fill-gold" /> {home.rating}</div>
+            <div className="flex items-center gap-2"><HeartHandshake className="h-4 w-4 text-gold" /> {home.scholarship}</div>
           </div>
         </div>
       </div>
@@ -83,27 +123,24 @@ function Hero() {
   );
 }
 
-function Stats() {
-  const stats = [
-    { icon: GraduationCap, num: "5000+", label: "Students Trained" },
-    { icon: BookOpen, num: "100+", label: "Courses Offered" },
-    { icon: Star, num: "4.9", label: "Google Rating" },
-    { icon: Users, num: "15+", label: "Expert Faculty" },
-  ];
+function Stats({ stats }: { stats: HomeStat[] }) {
   return (
     <section className="container-x -mt-10 md:-mt-14 relative z-10">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 rounded-2xl bg-white p-4 md:p-6 shadow-elegant border">
-        {stats.map((s) => (
-          <div key={s.label} className="flex items-center gap-3 md:gap-4 p-2">
-            <div className="grid h-12 w-12 md:h-14 md:w-14 shrink-0 place-items-center rounded-xl bg-accent text-primary">
-              <s.icon className="h-6 w-6" />
+        {stats.map((s, index) => {
+          const Icon = statIcons[index % statIcons.length];
+          return (
+            <div key={s.id || s.label} className="flex items-center gap-3 md:gap-4 p-2">
+              <div className="grid h-12 w-12 md:h-14 md:w-14 shrink-0 place-items-center rounded-xl bg-accent text-primary">
+                <Icon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xl md:text-2xl font-extrabold text-foreground">{s.value}</div>
+                <div className="text-xs md:text-sm text-muted-foreground">{s.label}</div>
+              </div>
             </div>
-            <div className="min-w-0">
-              <div className="text-xl md:text-2xl font-extrabold text-foreground">{s.num}</div>
-              <div className="text-xs md:text-sm text-muted-foreground">{s.label}</div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
