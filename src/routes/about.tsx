@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Award, Building2, GraduationCap, HeartHandshake, Rocket, ShieldCheck, Target, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Layout } from "@/components/site/Layout";
+import { useAbout } from "@/api/about";
+import { mediaUrl } from "@/lib/config";
 import heroImg from "@/assets/hero-students.jpg";
 
 export const Route = createFileRoute("/about")({
@@ -18,27 +20,47 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
+const fallbackAbout = {
+  heroEyebrow: "About Us",
+  heroTitle: "Building Careers Since 2015",
+  heroDescription:
+    "Coding Hubs Institute is Punjab's trusted name in computer education & university programs. We combine practical training, industry-expert faculty & placement support to help students succeed.",
+  storyImage: "",
+  storyEyebrow: "Our Story",
+  storyTitle: "From a Small Classroom to Punjab's Trusted Institute",
+  storyBody:
+    "Founded in 2015 with a vision to make quality computer education affordable, Coding Hubs has grown into a full-service career institute. Today we offer 100+ certificate & university courses to over 5000+ enrolled students.",
+  missionTitle: "Our Mission",
+  missionText: "Career-focused, practical education for every student.",
+  valuesTitle: "Our Values",
+  valuesText: "Honesty, quality teaching & student success first.",
+};
+
 function AboutPage() {
+  const { data } = useAbout();
+  const about = data ?? fallbackAbout;
+  const storyImage = mediaUrl(about.storyImage) || heroImg;
+
   return (
     <Layout>
       <section className="text-white py-14 md:py-20" style={{ background: "var(--gradient-hero)" }}>
         <div className="container-x">
-          <div className="text-xs font-bold tracking-[0.2em] uppercase text-gold">About Us</div>
-          <h1 className="mt-2 text-3xl md:text-5xl font-extrabold">Building Careers Since 2015</h1>
-          <p className="mt-4 text-white/85 max-w-2xl">Coding Hubs Institute is Punjab's trusted name in computer education & university programs. We combine practical training, industry-expert faculty & placement support to help students succeed.</p>
+          <div className="text-xs font-bold tracking-[0.2em] uppercase text-gold">{about.heroEyebrow}</div>
+          <h1 className="mt-2 text-3xl md:text-5xl font-extrabold">{about.heroTitle}</h1>
+          <p className="mt-4 text-white/85 max-w-2xl">{about.heroDescription}</p>
         </div>
       </section>
 
       <section className="container-x py-16 grid lg:grid-cols-2 gap-10 items-center">
-        <img src={heroImg} alt="Coding Hubs campus" className="rounded-2xl shadow-elegant" width={800} height={500} loading="lazy" />
+        <img src={storyImage} alt={about.storyTitle || "Coding Hubs campus"} className="rounded-2xl shadow-elegant" width={800} height={500} loading="lazy" />
         <div>
-          <div className="text-xs font-bold tracking-[0.2em] uppercase text-primary">Our Story</div>
-          <h2 className="mt-2 text-3xl font-extrabold">From a Small Classroom to Punjab's Trusted Institute</h2>
-          <p className="mt-4 text-muted-foreground leading-relaxed">Founded in 2015 with a vision to make quality computer education affordable, Coding Hubs has grown into a full-service career institute. Today we offer 100+ certificate & university courses to over 5000+ enrolled students.</p>
+          <div className="text-xs font-bold tracking-[0.2em] uppercase text-primary">{about.storyEyebrow}</div>
+          <h2 className="mt-2 text-3xl font-extrabold">{about.storyTitle}</h2>
+          <p className="mt-4 text-muted-foreground leading-relaxed">{about.storyBody}</p>
           <div className="mt-6 grid grid-cols-2 gap-4">
             {[
-              { icon: Target, t: "Our Mission", d: "Career-focused, practical education for every student." },
-              { icon: HeartHandshake, t: "Our Values", d: "Honesty, quality teaching & student success first." },
+              { icon: Target, t: about.missionTitle, d: about.missionText },
+              { icon: HeartHandshake, t: about.valuesTitle, d: about.valuesText },
             ].map((v) => (
               <div key={v.t} className="rounded-xl border p-4">
                 <v.icon className="h-6 w-6 text-primary" />
