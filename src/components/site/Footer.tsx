@@ -123,7 +123,7 @@ export function Footer() {
       <div className="border-t border-slate-800">
         <div className="container-x py-4 text-xs text-slate-500 flex flex-wrap justify-between gap-2">
           <span>{footer.copyright}</span>
-          <span>Admissions Open 2026-27</span>
+          <span>{footer.admissionsLine}</span>
         </div>
       </div>
     </footer>
