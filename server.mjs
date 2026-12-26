@@ -124,7 +124,7 @@ function proxyToApi(req, res) {
   req.pipe(upstream);
 }
 
-const server = createServer((req, res) => {
+const server = http.createServer((req, res) => {
   const pathname = pathnameOf(req.url ?? "/");
   const requested = safeFile(req.url ?? "/");
   if (!requested) {
